@@ -2,6 +2,7 @@ package Buisiness;
 
 import Config.DbConnection;
 import DBException.CompteIntrouvableException;
+import DBException.OperationRefuseeException;
 import Dao.CompteDao;
 import Dao.CompteRepository;
 import Dao.OperationDao;
@@ -45,7 +46,7 @@ public class CompteService {
     public boolean deposer(int id, double montant){
         CompteBancaire c = consulter(id);
         if (!c.deposer(montant)) {
-            throw new CompteIntrouvableException("Dépôt refusé : montant invalide.");
+            return  false;
         }
         DbConnection.commit(()->
         {
@@ -58,14 +59,15 @@ public class CompteService {
     }
 
     public boolean retirer(int id, double montant){
-        CompteBancaire c =consulter(id);
-        if(!c.retirer(montant)){
-            throw new CompteIntrouvableException("Retrait refusé : solde insuffisant pour "+c.getTitulaire());
-        }
-        DbConnection.commit(()-> {
-            comptes.save(c);
-            operations.save(new Operation(c.getId(), TypeOperation.Retrait, montant));
-        });
+            CompteBancaire c = consulter(id);
+            if (!c.retirer(montant)) {
+                return false;
+            }
+            DbConnection.commit(() -> {
+                comptes.save(c);
+                operations.save(new Operation(c.getId(), TypeOperation.Retrait, montant));
+            });
+
         return true;
     }
     public ArrayList<CompteBancaire> listerComptes(){
@@ -73,9 +75,6 @@ public class CompteService {
     }
 
     public boolean virement(int id_src , int id_dest , double montant){
-        if(id_dest == id_src){
-            throw new CompteIntrouvableException("Virement refuse : les deux compte sont les memes");
-        }
         CompteBancaire c_src = consulter(id_src);
         CompteBancaire c_dest = consulter(id_dest);
         if(!c_src.retirer(montant)||!c_dest.deposer(montant)){

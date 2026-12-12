@@ -19,7 +19,6 @@ public class CompteBancaire{
     }
     public boolean deposer(double montant){
         if(montant <=0){
-            System.out.println("depot refuse : montant invalide");
             return false;
 
         }
@@ -54,7 +53,6 @@ public class CompteBancaire{
 
     public boolean retirer(double montant){
         if(montant>solde || montant <=0){
-            System.out.println("Retrer refuse : solde insuffisant pour "+titulaire);
             return false;
         }
         solde-=montant;
